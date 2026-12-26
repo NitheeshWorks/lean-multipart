@@ -645,6 +645,17 @@ def cases : List Case := httpCases ++ singleByteCases ++ exampleCases ++ ioCases
     name := "octet stream parser max size",
     run := pure (let (_, evs, n) := (OctetStreamParser.new (maxSize := some 5)).write (bs "0123456789")
       n == 5 && evs.toList.any (fun | .data b => latin1Decode b == "01234" | _ => false)) },
+  { upstream := "python_multipart/multipart.py::OctetStreamParser.write (empty slice)"
+    name := "octet stream parser skips zero-length data events",
+    run := pure (
+      let (p1, e1, n1) := (OctetStreamParser.new).write (bs "")
+      let (_, e2, n2) := p1.write (bs "x")
+      let (pm1, em1, nm1) := (OctetStreamParser.new (maxSize := some 1)).write (bs "x")
+      let (_, em2, nm2) := pm1.write (bs "y")
+      let showEvs (es : Array OctetEvent) :=
+        es.toList.map fun | .start => "s" | .data b => "d:" ++ latin1Decode b | .end => "e"
+      (n1, showEvs e1, n2, showEvs e2) == (0, ["s"], 1, ["d:x"]) &&
+      (nm1, showEvs em1, nm2, showEvs em2) == (1, ["s", "d:x"], 0, [])) },
   -- Decoders
   { upstream := "tests/test_multipart.py::TestBase64Decoder::test_simple"
     name := "base64 simple", run := pure (b64 ["Zm9vYmFy"] |>.toOption |>.any (eqB · (bs "foobar"))) },

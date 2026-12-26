@@ -52,7 +52,7 @@ def write (p : OctetStreamParser) (chunk : ByteArray) : OctetStreamParser × Arr
     | none => chunk.size
     | some m => min chunk.size (m - p.size)
   let evs : Array OctetEvent := if p.started then #[] else #[.start]
-  ({ p with size := p.size + n, started := true }, evs.push (.data (chunk.extract 0 n)), n)
+  ({ p with size := p.size + n, started := true }, if n == 0 then evs else evs.push (.data (chunk.extract 0 n)), n)
 
 def finalize (_p : OctetStreamParser) : Array OctetEvent := #[.end]
 
